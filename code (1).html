@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Notes Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --dark-bg: #1e1e2d;
+            --dark-surface: #2a2a3a;
+            --dark-text: #e0e0e0;
+            --light-bg: #f5f5f5;
+            --light-surface: #ffffff;
+            --light-text: #333333;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .dark {
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+        }
+
+        .light {
+            background-color: var(--light-bg);
+            color: var(--light-text);
+        }
+
+        .note-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .note-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 6px var(--shadow-color);
+        }
+
+        .dark .note-card {
+            background-color: var(--dark-surface);
+        }
+
+        .light .note-card {
+            background-color: var(--light-surface);
+        }
+
+        /* Rich Text Editor */
+        .editor-container {
+            min-height: 250px;
+            border: 1px solid #e2e8f0;
+            border-radius: 0 0 4px 4px;
+            padding: 10px;
+            background-color: white;
+            outline: none;
+        }
+        .dark .editor-container {
+            background-color: var(--dark-surface);
+            border-color: #4b5563;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 8px;
+            background-color: #f1f5f9;
+            border-radius: 4px 4px 0 0;
+            border: 1px solid #e2e8f0;
+            border-bottom: none;
+        }
+        .dark .editor-toolbar {
+            background-color: #374151;
+            border-color: #4b5563;
+        }
+
+        .editor-toolbar button {
+            padding: 5px 10px;
+            border: none;
+            background-color: transparent;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .editor-toolbar button:hover {
+            background-color: #e2e8f0;
+        }
+        .dark .editor-toolbar button:hover {
+            background-color: #4b5563;
+        }
+
+        /* Tags */
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 16px;
+            font-size: 12px;
+            margin-right: 4px;
+            margin-bottom: 4px;
+            background-color: #e0e7ff;
+            color: #4f46e5;
+        }
+        .dark .tag {
+            background-color: #4338ca;
+            color: #e0e7ff;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 6px var(--shadow-color);
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+        }
+
+        /* Modals */
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+        }
+        
+        .dark .modal {
+            background-color: var(--dark-surface);
+        }
+        
+        .light .modal {
+            background-color: var(--light-surface);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 99;
+            display: none;
+        }
+
+        .overlay.open {
+            display: block;
+        }
+
+        /* Responsive grid */
+        @media (min-width: 640px) {
+            .notes-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (min-width: 768px) {
+            .notes-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (min-width: 1024px) {
+            .notes-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+
+        /* Text handling */
+        .truncate-multiline {
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .dark ::-webkit-scrollbar-track {
+            background: #2d2d3d;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        .dark ::-webkit-scrollbar-thumb {
+            background: #555;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a1a1a1;
+        }
+
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+    </style>
+</head>
+<body class="light">
+    <!-- Overlay for modals -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main App Container -->
+    <div class="flex flex-col min-h-screen">
+        <!-- App Bar -->
+        <div class="flex items-center p-4 shadow-sm dark:shadow-none">
+            <button id="theme-toggle-btn" class="mr-4">
+                <span class="material-icons">dark_mode</span>
+            </button>
+            <img src="https://placehold.co/40x40" alt="Smart Notes Pro logo - A purple notebook with a lightning bolt" class="mr-2 rounded-md">
+            <h1 class="text-xl font-semibold flex-1">Smart Notes Pro</h1>
+            <div class="flex items-center">
+                <div class="relative mr-4">
+                    <input type="text" id="search-notes" placeholder="Search notes..." 
+                           class="pl-10 pr-4 py-2 rounded-full text-sm dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <span class="material-icons absolute left-3 top-2 text-gray-400">search</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes Grid -->
+        <div class="flex-1 overflow-y-auto p-4">
+            <div class="notes-grid grid grid-cols-1 gap-4" id="notes-grid">
+                <!-- Notes will be dynamically added here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fab" id="add-note-btn" title="Add new note">
+        <span class="material-icons">add</span>
+    </div>
+
+    <!-- Note Editor Modal -->
+    <div class="modal hidden" id="note-editor">
+        <div class="w-full p-4">
+            <div class="flex justify-between items-center mb-4">
+                <input type="text" id="note-title" placeholder="Note Title" 
+                       class="text-xl font-semibold bg-transparent focus:outline-none w-full">
+                <div class="flex space-x-2">
+                    <select id="note-folder" class="bg-gray-100 dark:bg-gray-700 rounded px-2 py-1 text-sm focus:outline-none">
+                        <option value="">No folder</option>
+                        <option value="personal">Personal</option>
+                        <option value="work">Work</option>
+                        <option value="ideas">Ideas</option>
+                    </select>
+                    <button id="toggle-favorite" class="p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700" title="Toggle favorite">
+                        <span class="material-icons text-yellow-400">star_border</span>
+                    </button>
+                    <button id="close-editor" class="p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700" title="Close editor">
+                        <span class="material-icons">close</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Rich Text Editor Toolbar -->
+            <div class="editor-toolbar">
+                <button type="button" data-command="bold" title="Bold (Ctrl+B)">
+                    <span class="material-icons">format_bold</span>
+                </button>
+                <button type="button" data-command="italic" title="Italic (Ctrl+I)">
+                    <span class="material-icons">format_italic</span>
+                </button>
+                <button type="button" data-command="underline" title="Underline (Ctrl+U)">
+                    <span class="material-icons">format_underlined</span>
+                </button>
+                <button type="button" data-command="strikeThrough" title="Strikethrough">
+                    <span class="material-icons">format_strikethrough</span>
+                </button>
+                <div class="border-l border-gray-300 dark:border-gray-600 h-6 mx-1"></div>
+                <button type="button" data-command="insertUnorderedList" title="Bullet list">
+                    <span class="material-icons">format_list_bulleted</span>
+                </button>
+                <button type="button" data-command="insertOrderedList" title="Numbered list">
+                    <span class="material-icons">format_list_numbered</span>
+                </button>
+                <div class="border-l border-gray-300 dark:border-gray-600 h-6 mx-1"></div>
+                <button type="button" data-command="createLink" title="Insert link (Ctrl+K)">
+                    <span class="material-icons">link</span>
+                </button>
+                <button type="button" data-command="insertImage" title="Insert image">
+                    <span class="material-icons">image</span>
+                </button>
+                <div class="border-l border-gray-300 dark:border-gray-600 h-6 mx-1"></div>
+                <button type="button" data-command="undo" title="Undo (Ctrl+Z)">
+                    <span class="material-icons">undo</span>
+                </button>
+                <button type="button" data-command="redo" title="Redo (Ctrl+Y)">
+                    <span class="material-icons">redo</span>
+                </button>
+                <div class="border-l border-gray-300 dark:border-gray-600 h-6 mx-1"></div>
+                <button type="button" data-command="removeFormat" title="Clear formatting">
+                    <span class="material-icons">format_clear</span>
+                </button>
+            </div>
+            
+            <!-- Rich Text Editor Content -->
+            <div id="note-content" class="editor-container" contenteditable="true"></div>
+            
+            <div class="mt-4">
+                <input type="text" id="note-tags" placeholder="Add tags (comma separated or press Enter)" 
+                       class="w-full p-2 border-b dark:border-gray-700 focus:outline-none bg-transparent">
+                <div id="tags-container" class="flex flex-wrap mt-2"></div>
+            </div>
+        </div>
+        <div class="p-4 flex justify-between border-t dark:border-gray-700 gap-2">
+            <div>
+                <button class="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600" id="delete-note-btn">
+                    <span class="material-icons align-middle mr-1 text-sm">delete</span> Delete
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <button class="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600" id="export-pdf-btn" title="Export as PDF">
+                    <span class="material-icons align-middle mr-1 text-sm">picture_as_pdf</span> PDF
+                </button>
+                <button class="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600" id="export-txt-btn" title="Export as plain text">
+                    <span class="material-icons align-middle mr-1 text-sm">description</span> TXT
+                </button>
+                <button class="px-4 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700" id="save-note-btn">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal hidden" id="confirm-modal">
+        <div class="w-full p-4">
+            <h3 class="text-lg font-semibold mb-4" id="confirm-title">Confirm Action</h3>
+            <p class="mb-6" id="confirm-message">Are you sure you want to perform this action?</p>
+            <div class="flex justify-end gap-2">
+                <button class="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600" id="confirm-cancel">Cancel</button>
+                <button class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700" id="confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-lg shadow-lg hidden z-50" id="toast-notification">
+        <div class="flex items-center">
+            <span class="material-icons mr-2" id="toast-icon">info</span>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Script for the application -->
+    <script>
+        // Main application class
+        class SmartNotesApp {
+            constructor() {
+                // DOM Elements
+                this.body = document.body;
+                this.overlay = document.getElementById('overlay');
+                this.themeToggleBtn = document.getElementById('theme-toggle-btn');
+                this.notesGrid = document.getElementById('notes-grid');
+                this.addNoteBtn = document.getElementById('add-note-btn');
+                this.searchInput = document.getElementById('search-notes');
+                
+                // Editor elements
+                this.noteEditor = document.getElementById('note-editor');
+                this.noteTitleInput = document.getElementById('note-title');
+                this.noteContentDiv = document.getElementById('note-content');
+                this.noteFolderSelect = document.getElementById('note-folder');
+                this.noteTagsInput = document.getElementById('note-tags');
+                this.tagsContainer = document.getElementById('tags-container');
+                this.closeEditorBtn = document.getElementById('close-editor');
+                this.saveNoteBtn = document.getElementById('save-note-btn');
+                this.toggleFavoriteBtn = document.getElementById('toggle-favorite');
+                this.deleteNoteBtn = document.getElementById('delete-note-btn');
+                this.exportPdfBtn = document.getElementById('export-pdf-btn');
+                this.exportTxtBtn = document.getElementById('export-txt-btn');
+                this.editorToolbar = document.querySelector('.editor-toolbar');
+                
+                // Confirmation modal elements
+                this.confirmModal = document.getElementById('confirm-modal');
+                this.confirmTitle = document.getElementById('confirm-title');
+                this.confirmMessage = document.getElementById('confirm-message');
+                this.confirmCancelBtn = document.getElementById('confirm-cancel');
+                this.confirmOkBtn = document.getElementById('confirm-ok');
+                
+                // Toast notification
+                this.toastNotification = document.getElementById('toast-notification');
+                this.toastIcon = document.getElementById('toast-icon');
+                this.toastMessage = document.getElementById('toast-message');
+                
+                // Application state
+                this.currentNoteId = null;
+                this.currentNoteFavorite = false;
+                this.isDarkMode = localStorage.getItem('dark-mode') === 'true';
+                this.notes = [];
+                this.tags = new Set();
+                
+                // Initialize the database and app
+                this.initDatabase().then(() => {
+                    this.setupEventListeners();
+                    this.renderNotes();
+                    
+                    // Add sample data if no notes exist
+                    if (this.notes.length === 0) {
+                        this.addSampleData();
+                    }
+                });
+            }
+            
+            // Initialize database (simulated with localStorage)
+            async initDatabase() {
+                try {
+                    const notesData = localStorage.getItem('smart-notes-pro');
+                    if (notesData) {
+                        this.notes = JSON.parse(notesData);
+                        
+                        // Extract all tags
+                        this.notes.forEach(note => {
+                            if (note.tags) {
+                                note.tags.forEach(tag => this.tags.add(tag));
+                            }
+                        });
+                    }
+                } catch (error) {
+                    console.error("Error initializing database:", error);
+                }
+            }
+            
+            // Save notes to "database"
+            async saveDatabase() {
+                localStorage.setItem('smart-notes-pro', JSON.stringify(this.notes));
+            }
+            
+            // Add sample notes for first-time users
+            addSampleData() {
+                const sampleNotes = [
+                    {
+                        id: '1' + Date.now(),
+                        title: 'Welcome to Smart Notes Pro',
+                        content: '<p>This is your first note in <strong>Smart Notes Pro</strong>!</p><p>Here are some features you can try:</p><ul><li>Rich text formatting</li><li>Tags and folders</li><li>Dark mode</li><li>Export as PDF/TXT</li></ul>',
+                        tags: ['welcome', 'guide'],
+                        folder: '',
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString(),
+                        isFavorite: true
+                    },
+                    {
+                        id: '2' + Date.now(),
+                        title: 'Project Ideas',
+                        content: '<p>Here are some project ideas I\'ve been considering:</p><ol><li>Personal finance tracker</li><li>Recipe manager with meal planning</li><li>Travel journal app</li></ol>',
+                        tags: ['ideas', 'projects'],
+                        folder: 'personal',
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString(),
+                        isFavorite: false
+                    }
+                ];
+                
+                sampleNotes.forEach(note => {
+                    this.notes.push(note);
+                    if (note.tags) {
+                        note.tags.forEach(tag => this.tags.add(tag));
+                    }
+                });
+                
+                this.saveDatabase();
+            }
+            
+            // Set up all event listeners
+            setupEventListeners() {
+                // Theme toggle
+                this.themeToggleBtn.addEventListener('click', () => this.toggleTheme());
+                
+                // Search functionality
+                this.searchInput.addEventListener('input', (e) => {
+                    this.renderNotes(e.target.value);
+                });
+                
+                // Add note button
+                this.addNoteBtn.addEventListener('click', () => this.createNewNote());
+                
+                // Editor events
+                this.closeEditorBtn.addEventListener('click', () => this.closeEditor());
+                this.saveNoteBtn.addEventListener('click', () => this.saveNote());
+                this.toggleFavoriteBtn.addEventListener('click', () => this.toggleFavorite());
+                this.deleteNoteBtn.addEventListener('click', () => this.showDeleteConfirmation());
+                this.exportPdfBtn.addEventListener('click', () => this.exportNote('pdf'));
+                this.exportTxtBtn.addEventListener('click', () => this.exportNote('txt'));
+                
+                // Tags input
+                this.noteTagsInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ',') {
+                        e.preventDefault();
+                        const tag = e.target.value.trim().replace(',', '');
+                        if (tag) {
+                            this.addTag(tag);
+                            e.target.value = '';
+                        }
+                    }
+                });
+                
+                // Rich text editor buttons
+                document.querySelectorAll('.editor-toolbar button').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const command = button.getAttribute('data-command');
+                        
+                        if (command === 'createLink') {
+                            const url = prompt('Enter the link URL:', 'https://');
+                            if (url) document.execCommand(command, false, url);
+                        } else if (command === 'insertImage') {
+                            const url = prompt('Enter the image URL:', 'https://');
+                            if (url) document.execCommand(command, false, url);
+                        } else {
+                            document.execCommand(command, false, null);
+                        }
+                        
+                        this.noteContentDiv.focus();
+                    });
+                });
+                
+                // Keyboard shortcuts for editor
+                this.noteContentDiv.addEventListener('keydown', (e) => {
+                    // Bold - Ctrl+B
+                    if (e.ctrlKey && e.key === 'b') {
+                        e.preventDefault();
+                        document.execCommand('bold', false, null);
+                    }
+                    // Italic - Ctrl+I
+                    if (e.ctrlKey && e.key === 'i') {
+                        e.preventDefault();
+                        document.execCommand('italic', false, null);
+                    }
+                    // Underline - Ctrl+U
+                    if (e.ctrlKey && e.key === 'u') {
+                        e.preventDefault();
+                        document.execCommand('underline', false, null);
+                    }
+                    // Create link - Ctrl+K
+                    if (e.ctrlKey && e.key === 'k') {
+                        e.preventDefault();
+                        const url = prompt('Enter the link URL:', 'https://');
+                        if (url) document.execCommand('createLink', false, url);
+                    }
+                });
+                
+                // Confirmation modal buttons
+                this.confirmCancelBtn.addEventListener('click', () => this.closeConfirmation());
+                this.confirmOkBtn.addEventListener('click', () => this.handleConfirmation());
+            }
+            
+            // Theme functions
+            toggleTheme() {
+                this.isDarkMode = !this.isDarkMode;
+                localStorage.setItem('dark-mode', this.isDarkMode);
+                this.updateTheme();
+            }
+            
+            updateTheme() {
+                if (this.isDarkMode) {
+                    this.body.classList.remove('light');
+                    this.body.classList.add('dark');
+                    this.themeToggleBtn.innerHTML = '<span class="material-icons">light_mode</span>';
+                } else {
+                    this.body.classList.remove('dark');
+                    this.body.classList.add('light');
+                    this.themeToggleBtn.innerHTML = '<span class="material-icons">dark_mode</span>';
+                }
+            }
+            
+            // Note functions
+            renderNotes(filter = '') {
+                this.notesGrid.innerHTML = '';
+                
+                // Sort notes by updatedAt (newest first)
+                const sortedNotes = [...this.notes].sort((a, b) => 
+                    new Date(b.updatedAt) - new Date(a.updatedAt)
+                );
+                
+                const filteredNotes = filter 
+                    ? sortedNotes.filter(note => 
+                        note.title.toLowerCase().includes(filter.toLowerCase()) || 
+                        note.content.toLowerCase().includes(filter.toLowerCase()) ||
+                        (note.tags && note.tags.some(tag => tag.toLowerCase().includes(filter.toLowerCase())))
+                    )
+                    : sortedNotes;
+                
+                if (filteredNotes.length === 0) {
+                    this.notesGrid.innerHTML = `
+                        <div class="col-span-full text-center py-10">
+                            <span class="material-icons text-4xl mb-2 text-gray-400">note_add</span>
+                            <p class="text-lg text-gray-500">No notes found</p>
+                            ${filter ? '<p class="text-sm">Try a different search term</p>' : ''}
+                        </div>
+                    `;
+                    return;
+                }
+                
+                filteredNotes.forEach(note => {
+                    const noteDiv = document.createElement('div');
+                    noteDiv.className = 'note-card fade-in shadow-sm hover:shadow-md transition-shadow';
+                    noteDiv.innerHTML = `
+                        <div class="p-4 h-full flex flex-col">
+                            <div class="flex justify-between mb-2">
+                                <h3 class="font-medium truncate">${note.title || 'Untitled Note'}</h3>
+                                ${note.isFavorite ? '<span class="material-icons text-yellow-400">star</span>' : ''}
+                            </div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                                ${this.formatDate(note.updatedAt)}
+                            </div>
+                            <div class="prose prose-sm max-w-none dark:prose-invert truncate-multiline flex-1 text-gray-700 dark:text-gray-300">
+                                ${note.content.substring(0, 200)}${note.content.length > 200 ? '...' : ''}
+                            </div>
+                            <div class="mt-3 flex flex-wrap">
+                                ${note.tags && note.tags.length > 0 
+                                    ? note.tags.map(tag => `<span class="tag">${tag}</span>`).join('') 
+                                    : ''}
+                            </div>
+                        </div>
+                    `;
+                    
+                    noteDiv.addEventListener('click', () => this.openNoteEditor(note.id));
+                    this.notesGrid.appendChild(noteDiv);
+                });
+            }
+            
+            createNewNote() {
+                this.currentNoteId = Date.now().toString();
+                this.currentNoteFavorite = false;
+                this.noteTitleInput.value = '';
+                this.noteContentDiv.innerHTML = '';
+                this.noteFolderSelect.value = '';
+                this.tagsContainer.innerHTML = '';
+                this.noteTagsInput.value = '';
+                this.toggleFavoriteBtn.innerHTML = '<span class="material-icons text-yellow-400">star_border</span>';
+                this.openEditor();
+            }
+            
+            openNoteEditor(noteId) {
+                const note = this.notes.find(n => n.id === noteId.toString());
+                if (!note) return;
+                
+                this.currentNoteId = note.id;
+                this.currentNoteFavorite = note.isFavorite || false;
+                this.noteTitleInput.value = note.title || '';
+                this.noteContentDiv.innerHTML = note.content || '';
+                this.noteFolderSelect.value = note.folder || '';
+                this.tagsContainer.innerHTML = '';
+                
+                if (note.tags && note.tags.length > 0) {
+                    note.tags.forEach(tag => {
+                        this.addTag(tag, false);
+                    });
+                }
+                
+                this.toggleFavoriteBtn.innerHTML = note.isFavorite 
+                    ? '<span class="material-icons text-yellow-400">star</span>'
+                    : '<span class="material-icons text-yellow-400">star_border</span>';
+                
+                this.openEditor();
+            }
+            
+            openEditor() {
+                this.noteEditor.classList.remove('hidden');
+                this.overlay.classList.add('open');
+                this.noteTitleInput.focus();
+            }
+            
+            closeEditor() {
+                this.noteEditor.classList.add('hidden');
+                this.overlay.classList.remove('open');
+            }
+            
+            toggleFavorite() {
+                this.currentNoteFavorite = !this.currentNoteFavorite;
+                this.toggleFavoriteBtn.innerHTML = this.currentNoteFavorite 
+                    ? '<span class="material-icons text-yellow-400">star</span>'
+                    : '<span class="material-icons text-yellow-400">star_border</span>';
+            }
+            
+            addTag(tag, render = true) {
+                if (!tag) return;
+                
+                // Clean the tag (no commas, trimmed)
+                const cleanedTag = tag.trim().replace(',', '');
+                if (!cleanedTag) return;
+                
+                // Check if tag already exists
+                const tagElement = Array.from(this.tagsContainer.children).find(
+                    el => el.textContent.toLowerCase() === cleanedTag.toLowerCase()
+                );
+                
+                if (!tagElement) {
+                    const tagSpan = document.createElement('span');
+                    tagSpan.className = 'tag';
+                    tagSpan.textContent = cleanedTag;
+                    
+                    // Add delete button to tag
+                    const deleteBtn = document.createElement('span');
+                    deleteBtn.className = 'material-icons text-xs ml-1 cursor-pointer';
+                    deleteBtn.textContent = 'close';
+                    deleteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        tagSpan.remove();
+                    });
+                    
+                    tagSpan.appendChild(deleteBtn);
+                    this.tagsContainer.appendChild(tagSpan);
+                    
+                    // Add to global tags if not already present
+                    if (!this.tags.has(cleanedTag.toLowerCase())) {
+                        this.tags.add(cleanedTag.toLowerCase());
+                    }
+                    
+                    if (render) {
+                        this.showToast('Tag added', 'check_circle');
+                    }
+                }
+            }
+            
+            getCurrentTags() {
+                return Array.from(this.tagsContainer.children).map(el => 
+                    el.textContent.replace('close', '').trim()
+                );
+            }
+            
+            saveNote() {
+                const title = this.noteTitleInput.value.trim();
+                const content = this.noteContentDiv.innerHTML;
+                const folder = this.noteFolderSelect.value;
+                const tags = this.getCurrentTags();
+                
+                if (!this.currentNoteId) return;
+                
+                const existingNoteIndex = this.notes.findIndex(n => n.id === this.currentNoteId.toString());
+                const now = new Date().toISOString();
+                
+                if (existingNoteIndex >= 0) {
+                    // Update existing note
+                    this.notes[existingNoteIndex] = {
+                        ...this.notes[existingNoteIndex],
+                        title,
+                        content,
+                        folder,
+                        tags,
+                        updatedAt: now,
+                        isFavorite: this.currentNoteFavorite
+                    };
+                } else {
+                    // Create new note
+                    this.notes.push({
+                        id: this.currentNoteId.toString(),
+                        title,
+                        content,
+                        folder,
+                        tags,
+                        createdAt: now,
+                        updatedAt: now,
+                        isFavorite: this.currentNoteFavorite
+                    });
+                }
+                
+                this.saveDatabase();
+                this.renderNotes();
+                this.closeEditor();
+                this.showToast('Note saved', 'check_circle');
+            }
+            
+            deleteNote() {
+                if (!this.currentNoteId) return;
+                
+                this.notes = this.notes.filter(note => note.id !== this.currentNoteId.toString());
+                this.saveDatabase();
+                this.renderNotes();
+                this.closeEditor();
+                this.closeConfirmation();
+                this.showToast('Note deleted', 'delete');
+            }
+            
+            exportNote(format) {
+                if (!this.currentNoteId) return;
+                
+                const note = this.notes.find(n => n.id === this.currentNoteId.toString());
+                if (!note) return;
+                
+                const title = note.title || 'Untitled Note';
+                const content = note.content;
+                
+                try {
+                    if (format === 'pdf') {
+                        // For a real implementation, you would use a PDF generation library
+                        // This is a simulation that would normally require backend support
+                        this.showToast('Export to PDF is simulated in this demo', 'info');
+                        
+                        // Create a blob and download link for simulation
+                        const textContent = this.stripHtml(content);
+                        const blob = new Blob([textContent], { type: 'text/plain' });
+                        const url = URL.createObjectURL(blob);
+                        
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${title}.txt`; // Would be .pdf in real implementation
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        
+                    } else if (format === 'txt') {
+                        const textContent = this.stripHtml(content);
+                        const blob = new Blob([textContent], { type: 'text/plain' });
+                        const url = URL.createObjectURL(blob);
+                        
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${title}.txt`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        
+                        this.showToast('Exported as text file', 'file_download');
+                    }
+                } catch (error) {
+                    console.error("Error exporting note:", error);
+                    this.showToast('Error exporting note', 'error');
+                }
+            }
+            
+            stripHtml(html) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                return doc.body.textContent || '';
+            }
+            
+            showDeleteConfirmation() {
+                this.confirmTitle.textContent = 'Delete Note';
+                this.confirmMessage.textContent = 'Are you sure you want to delete this note? This action cannot be undone.';
+                this.confirmModal.dataset.action = 'delete-note';
+                this.confirmModal.classList.remove('hidden');
+                this.overlay.classList.add('open');
+            }
+            
+            handleConfirmation() {
+                const action = this.confirmModal.dataset.action;
+                
+                if (action === 'delete-note') {
+                    this.deleteNote();
+                }
+            }
+            
+            closeConfirmation() {
+                this.confirmModal.classList.add('hidden');
+                this.overlay.classList.remove('open');
+            }
+            
+            // Utility functions
+            formatDate(dateString) {
+                const date = new Date(dateString);
+                return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+            
+            showToast(message, icon = 'info') {
+                this.toastMessage.textContent = message;
+                this.toastIcon.textContent = icon;
+                this.toastNotification.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    this.toastNotification.classList.add('hidden');
+                }, 3000);
+            }
+        }
+
+        // Initialize the app when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new SmartNotesApp();
+        });
+    </script>
+</body>
+</html>
